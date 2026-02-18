@@ -13,7 +13,7 @@ import random
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data.data_generator import get_data_generator, WeatherSimulator
-from data.database import get_database
+from data.database import get_database, serialize_doc
 
 weather_bp = Blueprint('weather', __name__)
 

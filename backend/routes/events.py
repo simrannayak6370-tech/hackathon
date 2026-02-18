@@ -12,7 +12,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data.data_generator import get_data_generator
-from data.database import get_database
+from data.database import get_database, serialize_doc
 from models.traffic_model import get_prediction_model
 
 events_bp = Blueprint('events', __name__)

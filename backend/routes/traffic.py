@@ -12,7 +12,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data.data_generator import get_data_generator, TrafficDataGenerator
-from data.database import get_database
+from data.database import get_database, serialize_doc
 from models.traffic_model import get_prediction_model
 
 traffic_bp = Blueprint('traffic', __name__)
@@ -75,6 +75,7 @@ def get_current_traffic():
         # Store in database
         db = get_database()
         db.insert_traffic_data(traffic_data)
+        traffic_data = serialize_doc(traffic_data)
         
         return jsonify({
             'success': True,
@@ -129,6 +130,7 @@ def get_predicted_traffic():
         for pred in predictions:
             all_predictions.extend(pred['predictions'])
         db.insert_predictions(all_predictions)
+        predictions = serialize_doc(predictions)
         
         return jsonify({
             'success': True,
@@ -166,7 +168,6 @@ def get_traffic_history():
         history = db.get_traffic_history(road_id=road_id, hours=hours)
         
         # Serialize the data to handle MongoDB ObjectId
-        from data.database import serialize_doc
         history = serialize_doc(history)
         
         # If no data in DB, generate synthetic history
@@ -228,11 +229,14 @@ def get_road_traffic(road_id):
         model = get_prediction_model()
         predictions = model.predict([road_data], hours_ahead=3)
         
+        road_data = serialize_doc(road_data)
+        predictions_data = serialize_doc(predictions[0]['predictions']) if predictions else []
+        
         return jsonify({
             'success': True,
             'timestamp': datetime.now().isoformat(),
             'road': road_data,
-            'predictions': predictions[0]['predictions'] if predictions else []
+            'predictions': predictions_data
         })
         
     except Exception as e:
@@ -332,6 +336,7 @@ def get_traffic_metrics():
         # Store in database
         db = get_database()
         db.insert_metrics(metrics)
+        metrics = serialize_doc(metrics)
         
         return jsonify({
             'success': True,

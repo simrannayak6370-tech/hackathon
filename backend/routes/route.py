@@ -12,7 +12,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from data.data_generator import get_data_generator
-from data.database import get_database
+from data.database import get_database, serialize_doc
 from models.route_optimizer import get_route_optimizer
 from models.traffic_model import get_prediction_model
 
@@ -222,6 +222,7 @@ def get_route_history():
         
         db = get_database()
         history = db.get_route_history(limit=limit)
+        history = serialize_doc(history)
         
         return jsonify({
             'success': True,

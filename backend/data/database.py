@@ -7,6 +7,7 @@ from pymongo import MongoClient
 from bson import ObjectId
 from datetime import datetime
 import os
+import copy
 
 
 def serialize_doc(doc):
@@ -113,8 +114,9 @@ class Database:
         try:
             documents = []
             for record in historical_data:
-                record['timestamp'] = datetime.fromisoformat(str(record['timestamp']))
-                documents.append(record)
+                record_copy = copy.deepcopy(record)
+                record_copy['timestamp'] = datetime.fromisoformat(str(record_copy['timestamp']))
+                documents.append(record_copy)
             
             if documents:
                 self._db.traffic_history.insert_many(documents)
@@ -150,8 +152,9 @@ class Database:
         try:
             documents = []
             for pred in predictions:
-                pred['created_at'] = datetime.now()
-                documents.append(pred)
+                pred_copy = copy.deepcopy(pred)
+                pred_copy['created_at'] = datetime.now()
+                documents.append(pred_copy)
             
             if documents:
                 self._db.predictions.insert_many(documents)
@@ -182,6 +185,7 @@ class Database:
             return False
             
         try:
+            route_data = copy.deepcopy(route_data)
             route_data['created_at'] = datetime.now()
             self._db.route_history.insert_one(route_data)
             return True
@@ -207,6 +211,7 @@ class Database:
             return False
             
         try:
+            metrics = copy.deepcopy(metrics)
             metrics['timestamp'] = datetime.now()
             self._db.metrics.insert_one(metrics)
             return True
@@ -248,7 +253,8 @@ class Database:
             return False
             
         try:
-            self._db.events.insert_one(event)
+            event_doc = copy.deepcopy(event)
+            self._db.events.insert_one(event_doc)
             return True
         except Exception as e:
             print(f"Error inserting event: {e}")
