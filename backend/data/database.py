@@ -4,8 +4,38 @@ Uses MongoDB for data storage.
 """
 
 from pymongo import MongoClient
+from bson import ObjectId
 from datetime import datetime
 import os
+
+
+def serialize_doc(doc):
+    """
+    Convert MongoDB document to JSON-serializable format.
+    Converts ObjectId to string.
+    """
+    if doc is None:
+        return None
+    
+    if isinstance(doc, list):
+        return [serialize_doc(d) for d in doc]
+    
+    if isinstance(doc, dict):
+        result = {}
+        for key, value in doc.items():
+            if isinstance(value, ObjectId):
+                result[key] = str(value)
+            elif isinstance(value, datetime):
+                result[key] = value.isoformat()
+            elif isinstance(value, dict):
+                result[key] = serialize_doc(value)
+            elif isinstance(value, list):
+                result[key] = serialize_doc(value)
+            else:
+                result[key] = value
+        return result
+    
+    return doc
 
 
 class Database:

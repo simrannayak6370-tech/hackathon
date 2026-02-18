@@ -14,54 +14,100 @@ from datetime import datetime, timedelta
 import random
 import json
 import os
+import sys
+
+# Add parent directory to path for imports
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from config import Config
 
 
 class TrafficDataGenerator:
     """Generates realistic simulated traffic data."""
     
-    def __init__(self, seed=42):
+    def __init__(self, seed=42, city=None):
         """Initialize the data generator with a seed for reproducibility."""
         np.random.seed(seed)
         random.seed(seed)
         self.seed = seed
         
-        # Define major roads in New York (simplified grid)
+        # Get city from config
+        config = Config()
+        self.city = city if city else config.DEFAULT_CITY
+        self.city_coords = config.CITY_COORDINATES.get(self.city, config.CITY_COORDINATES[config.DEFAULT_CITY])
+        
+        # Define major roads for the specified city (simplified grid)
         self.roads = self._generate_road_network()
         
         # Define major intersections
         self.intersections = self._generate_intersections()
         
-        # Events data
+        # Events data - generate city-specific events
         self.events = self._generate_events()
         
     def _generate_road_network(self):
-        """Generate a simplified road network for New York."""
+        """Generate a simplified road network based on city coordinates."""
         roads = []
         
-        # Horizontal roads (East-West)
-        major_horizontal = [
-            {"name": "Broadway", "lanes": 4, "speed_limit": 30},
-            {"name": "14th Street", "lanes": 3, "speed_limit": 25},
-            {"name": "23rd Street", "lanes": 3, "speed_limit": 25},
-            {"name": "34th Street", "lanes": 4, "speed_limit": 30},
-            {"name": "42nd Street", "lanes": 4, "speed_limit": 25},
-            {"name": "57th Street", "lanes": 3, "speed_limit": 30},
-            {"name": "79th Street", "lanes": 2, "speed_limit": 25},
-            {"name": "96th Street", "lanes": 2, "speed_limit": 25},
-        ]
+        # Get base coordinates from city
+        base_lat = self.city_coords.get("lat", 40.7128)
+        base_lng = self.city_coords.get("lng", -74.0060)
         
-        # Vertical roads (North-South)
-        major_vertical = [
-            {"name": "Broadway", "lanes": 4, "speed_limit": 25},
-            {"name": "5th Avenue", "lanes": 3, "speed_limit": 30},
-            {"name": "6th Avenue", "lanes": 3, "speed_limit": 30},
-            {"name": "7th Avenue", "lanes": 3, "speed_limit": 25},
-            {"name": "8th Avenue", "lanes": 3, "speed_limit": 30},
-            {"name": "Park Avenue", "lanes": 4, "speed_limit": 30},
-            {"name": "Lexington Avenue", "lanes": 3, "speed_limit": 25},
-            {"name": "Amsterdam Avenue", "lanes": 2, "speed_limit": 25},
-            {"name": "West End Avenue", "lanes": 2, "speed_limit": 30},
-        ]
+        # Define road names based on city type
+        if self.city in ["Bhubaneswar", "Cuttack", "Berhampur", "Puri", "Balasore", "Bhadrak"]:
+            # Odisha cities - use local road names
+            major_horizontal = [
+                {"name": "Main Road", "lanes": 3, "speed_limit": 30},
+                {"name": "Station Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Civil Road", "lanes": 2, "speed_limit": 25},
+                {"name": "High Street", "lanes": 3, "speed_limit": 30},
+                {"name": "MG Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Ring Road", "lanes": 3, "speed_limit": 40},
+            ]
+            major_vertical = [
+                {"name": "Grand Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Market Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Temple Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Hospital Road", "lanes": 2, "speed_limit": 25},
+                {"name": "College Road", "lanes": 2, "speed_limit": 30},
+                {"name": "Bypass Road", "lanes": 3, "speed_limit": 40},
+            ]
+        elif self.city in ["Mumbai", "Delhi", "Bangalore", "Chennai", "Kolkata", "Hyderabad", "Pune"]:
+            # Other Indian cities
+            major_horizontal = [
+                {"name": "MG Road", "lanes": 3, "speed_limit": 30},
+                {"name": "Link Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Highway", "lanes": 4, "speed_limit": 40},
+                {"name": "Main Street", "lanes": 3, "speed_limit": 30},
+                {"name": "Ring Road", "lanes": 3, "speed_limit": 35},
+                {"name": "Expressway", "lanes": 4, "speed_limit": 50},
+            ]
+            major_vertical = [
+                {"name": "Broadway", "lanes": 2, "speed_limit": 25},
+                {"name": "Avenue Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Station Road", "lanes": 2, "speed_limit": 25},
+                {"name": "Market Road", "lanes": 2, "speed_limit": 25},
+                {"name": "College Road", "lanes": 2, "speed_limit": 30},
+                {"name": "Bypass Road", "lanes": 3, "speed_limit": 40},
+            ]
+        else:
+            # US cities - use standard names
+            major_horizontal = [
+                {"name": "Main Street", "lanes": 3, "speed_limit": 30},
+                {"name": "1st Avenue", "lanes": 2, "speed_limit": 25},
+                {"name": "2nd Avenue", "lanes": 2, "speed_limit": 25},
+                {"name": "3rd Avenue", "lanes": 3, "speed_limit": 30},
+                {"name": "4th Avenue", "lanes": 2, "speed_limit": 25},
+                {"name": "5th Avenue", "lanes": 3, "speed_limit": 30},
+            ]
+            major_vertical = [
+                {"name": "Broadway", "lanes": 3, "speed_limit": 30},
+                {"name": "Park Avenue", "lanes": 3, "speed_limit": 30},
+                {"name": "Lexington Avenue", "lanes": 2, "speed_limit": 25},
+                {"name": "Madison Avenue", "lanes": 2, "speed_limit": 25},
+                {"name": "5th Street", "lanes": 2, "speed_limit": 25},
+                {"name": "6th Street", "lanes": 2, "speed_limit": 25},
+            ]
         
         # Generate road segments
         road_id = 0
@@ -75,7 +121,7 @@ class TrafficDataGenerator:
                     "lanes": h["lanes"],
                     "speed_limit": h["speed_limit"],
                     "congestion": 50,  # base congestion
-                    "coordinates": self._get_road_coordinates(h["name"], "horizontal", i)
+                    "coordinates": self._get_road_coordinates(h["name"], "horizontal", i, base_lat, base_lng)
                 })
                 road_id += 1
                 
@@ -88,38 +134,21 @@ class TrafficDataGenerator:
                     "lanes": v["lanes"],
                     "speed_limit": v["speed_limit"],
                     "congestion": 50,
-                    "coordinates": self._get_road_coordinates(v["name"], "vertical", i)
+                    "coordinates": self._get_road_coordinates(v["name"], "vertical", i, base_lat, base_lng)
                 })
                 road_id += 1
                 
         return roads
     
-    def _get_road_coordinates(self, road_name, road_type, segment):
-        """Get coordinates for a road segment."""
-        # Simplified Manhattan grid coordinates
-        base_coords = {
-            "horizontal": {
-                "14th Street": [(40.7378, -74.0007), (40.7378, -73.9967)],
-                "23rd Street": [(40.7423, -74.0007), (40.7423, -73.9967)],
-                "34th Street": [(40.7503, -74.0007), (40.7503, -73.9967)],
-                "42nd Street": [(40.7563, -74.0007), (40.7563, -73.9967)],
-                "57th Street": [(40.7643, -74.0007), (40.7643, -73.9967)],
-            },
-            "vertical": {
-                "5th Avenue": [(40.7527, -73.9772), (40.7127, -73.9772)],
-                "6th Avenue": [(40.7527, -73.9850), (40.7127, -73.9850)],
-                "7th Avenue": [(40.7527, -73.9928), (40.7127, -73.9928)],
-                "Park Avenue": [(40.7527, -73.9778), (40.7127, -73.9778)],
-            }
-        }
-        
-        # Return approximate coordinates
+    def _get_road_coordinates(self, road_name, road_type, segment, base_lat, base_lng):
+        """Get coordinates for a road segment based on city."""
+        # Generate coordinates relative to the city's base coordinates
         if road_type == "horizontal":
-            lat = 40.75 - (segment * 0.015)
-            return [(lat, -74.01), (lat, -73.99)]
+            lat = base_lat - (segment * 0.008)
+            return [(lat, base_lng - 0.02), (lat, base_lng + 0.02)]
         else:
-            lng = -73.99 + (segment * 0.005)
-            return [(40.77, lng), (40.71, lng)]
+            lng = base_lng - 0.02 + (segment * 0.008)
+            return [(base_lat + 0.04, lng), (base_lat - 0.04, lng)]
     
     def _generate_intersections(self):
         """Generate major intersections."""
@@ -148,39 +177,127 @@ class TrafficDataGenerator:
         return intersections
     
     def _generate_events(self):
-        """Generate simulated events that affect traffic."""
-        events = [
-            {
-                "id": "E001",
-                "name": "Madison Square Garden Event",
-                "type": "concert",
-                "location": {"lat": 40.7505, "lng": -73.9934},
-                "date": datetime.now().strftime("%Y-%m-%d"),
-                "time": "19:00",
-                "expected_attendance": 20000,
-                "impact_radius": 1.0  # km
-            },
-            {
-                "id": "E002",
-                "name": "Central Park Festival",
-                "type": "festival",
-                "location": {"lat": 40.7829, "lng": -73.9654},
-                "date": datetime.now().strftime("%Y-%m-%d"),
-                "time": "12:00",
-                "expected_attendance": 50000,
-                "impact_radius": 2.0
-            },
-            {
-                "id": "E003",
-                "name": "Times Square New Year Eve",
-                "type": "celebration",
-                "location": {"lat": 40.7580, "lng": -73.9855},
-                "date": (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d"),
-                "time": "23:00",
-                "expected_attendance": 100000,
-                "impact_radius": 1.5
-            }
-        ]
+        """Generate simulated events that affect traffic based on city."""
+        base_lat = self.city_coords.get("lat", 40.7128)
+        base_lng = self.city_coords.get("lng", -74.0060)
+        
+        # Generate city-specific events
+        events = []
+        
+        if self.city in ["Bhubaneswar"]:
+            # Odisha capital events
+            events = [
+                {
+                    "id": "E001",
+                    "name": "Ekamra Festival",
+                    "type": "festival",
+                    "location": {"lat": 20.2949, "lng": 85.8114},
+                    "date": datetime.now().strftime("%Y-%m-%d"),
+                    "time": "18:00",
+                    "expected_attendance": 15000,
+                    "impact_radius": 1.5
+                },
+                {
+                    "id": "E002",
+                    "name": "Naveen Patnaik Rally",
+                    "type": "political",
+                    "location": {"lat": 20.2695, "lng": 85.8989},
+                    "date": (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d"),
+                    "time": "10:00",
+                    "expected_attendance": 25000,
+                    "impact_radius": 2.0
+                },
+                {
+                    "id": "E003",
+                    "name": "Odisha Liberation Day",
+                    "type": "celebration",
+                    "location": {"lat": 20.2949, "lng": 85.8114},
+                    "date": (datetime.now() + timedelta(days=14)).strftime("%Y-%m-%d"),
+                    "time": "09:00",
+                    "expected_attendance": 10000,
+                    "impact_radius": 1.0
+                }
+            ]
+        elif self.city in ["Cuttack"]:
+            events = [
+                {
+                    "id": "E001",
+                    "name": "Durga Puja Festival",
+                    "type": "festival",
+                    "location": {"lat": 20.4625, "lng": 85.8830},
+                    "date": datetime.now().strftime("%Y-%m-%d"),
+                    "time": "18:00",
+                    "expected_attendance": 30000,
+                    "impact_radius": 2.0
+                },
+                {
+                    "id": "E002",
+                    "name": "Cuttack Book Fair",
+                    "type": "exhibition",
+                    "location": {"lat": 20.4712, "lng": 85.9063},
+                    "date": (datetime.now() + timedelta(days=5)).strftime("%Y-%m-%d"),
+                    "time": "10:00",
+                    "expected_attendance": 8000,
+                    "impact_radius": 1.0
+                }
+            ]
+        elif self.city == "Mumbai":
+            events = [
+                {
+                    "id": "E001",
+                    "name": "Bollywood Awards",
+                    "type": "concert",
+                    "location": {"lat": 19.0760, "lng": 72.8777},
+                    "date": datetime.now().strftime("%Y-%m-%d"),
+                    "time": "19:00",
+                    "expected_attendance": 20000,
+                    "impact_radius": 1.5
+                },
+                {
+                    "id": "E002",
+                    "name": "Mumbai Marathon",
+                    "type": "sports",
+                    "location": {"lat": 18.9388, "lng": 72.8354},
+                    "date": (datetime.now() + timedelta(days=10)).strftime("%Y-%m-%d"),
+                    "time": "05:00",
+                    "expected_attendance": 50000,
+                    "impact_radius": 3.0
+                }
+            ]
+        else:
+            # Default events for other cities
+            events = [
+                {
+                    "id": "E001",
+                    "name": f"{self.city} City Festival",
+                    "type": "festival",
+                    "location": {"lat": base_lat, "lng": base_lng},
+                    "date": datetime.now().strftime("%Y-%m-%d"),
+                    "time": "18:00",
+                    "expected_attendance": 15000,
+                    "impact_radius": 1.5
+                },
+                {
+                    "id": "E002",
+                    "name": f"{self.city} Tech Conference",
+                    "type": "conference",
+                    "location": {"lat": base_lat + 0.01, "lng": base_lng + 0.01},
+                    "date": (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d"),
+                    "time": "09:00",
+                    "expected_attendance": 5000,
+                    "impact_radius": 1.0
+                },
+                {
+                    "id": "E003",
+                    "name": f"{self.city} Sports Event",
+                    "type": "sports",
+                    "location": {"lat": base_lat - 0.01, "lng": base_lng - 0.01},
+                    "date": (datetime.now() + timedelta(days=14)).strftime("%Y-%m-%d"),
+                    "time": "15:00",
+                    "expected_attendance": 10000,
+                    "impact_radius": 2.0
+                }
+            ]
         return events
     
     def get_congestion_pattern(self, hour, day_of_week, is_holiday=False):
@@ -338,26 +455,46 @@ class TrafficDataGenerator:
                 
         return predictions
     
-    def generate_weather(self):
+    def generate_weather(self, city=None):
         """Generate current weather conditions (simulated)."""
+        # Use the provided city or fall back to the instance city
+        target_city = city if city else self.city
+        
+        # Get city coordinates
+        config = Config()
+        city_coords = config.CITY_COORDINATES.get(target_city, config.CITY_COORDINATES[config.DEFAULT_CITY])
+        
+        # Adjust temperature based on location (Indian cities tend to be warmer)
+        if target_city in ["Mumbai", "Delhi", "Kolkata", "Chennai", "Hyderabad", "Pune"]:
+            temp_range = (20, 35)
+        elif target_city in ["Bhubaneswar", "Cuttack", "Berhampur", "Puri", "Balasore", "Bhadrak"]:
+            # Odisha cities - tropical climate
+            temp_range = (22, 38)
+        else:
+            temp_range = (15, 25)
+        
         # Simulate realistic weather
         conditions = [
-            {"main": "Clear", "description": "clear sky", "icon": "01d", "temp_range": (15, 25)},
-            {"main": "Clouds", "description": "few clouds", "icon": "02d", "temp_range": (12, 22)},
-            {"main": "Rain", "description": "light rain", "icon": "10d", "temp_range": (8, 18)},
+            {"main": "Clear", "description": "clear sky", "icon": "01d"},
+            {"main": "Clouds", "description": "few clouds", "icon": "02d"},
+            {"main": "Rain", "description": "light rain", "icon": "10d"},
         ]
         
-        # Weight towards clear weather
-        condition = random.choices(conditions, weights=[0.4, 0.35, 0.25])[0]
+        # Monsoon season for Indian cities
+        if target_city in ["Mumbai", "Kolkata", "Chennai", "Bhubaneswar", "Cuttack", "Puri", "Balasore", "Bhadrak"]:
+            conditions.append({"main": "Monsoon", "description": "heavy rain", "icon": "09d"})
+            condition = random.choices(conditions, weights=[0.2, 0.25, 0.3, 0.25])[0]
+        else:
+            condition = random.choices(conditions, weights=[0.4, 0.35, 0.25])[0]
         
-        temp = random.randint(*condition["temp_range"])
+        temp = random.randint(*temp_range)
         
         return {
-            "city": "New York",
+            "city": target_city,
             "temperature": temp,
             "feels_like": temp - 2,
-            "humidity": random.randint(40, 80),
-            "wind_speed": random.randint(5, 20),
+            "humidity": random.randint(50, 90) if "Rain" in condition["main"] or "Monsoon" in condition["main"] else random.randint(40, 70),
+            "wind_speed": random.randint(5, 25),
             "condition": condition["main"],
             "description": condition["description"],
             "icon": condition["icon"],
@@ -375,24 +512,43 @@ class TrafficDataGenerator:
             "Storm": 0.40
         }
         return impacts.get(condition, 1.0)
+    
+    def get_events(self):
+        """Get simulated events that affect traffic."""
+        return self.events
+    
+    def get_city(self):
+        """Get the current city."""
+        return self.city
+    
+    def get_city_coordinates(self):
+        """Get the coordinates of the current city."""
+        return self.city_coords
+    
+    @staticmethod
+    def get_available_cities():
+        """Get list of available cities."""
+        config = Config()
+        return list(config.CITY_COORDINATES.keys())
 
 
 class WeatherSimulator:
     """Simulates weather conditions and their impact on traffic."""
     
-    def __init__(self):
+    def __init__(self, city=None):
         self.conditions = [
-            "Clear", "Clouds", "Rain", "Snow", "Fog"
+            "Clear", "Clouds", "Rain", "Snow", "Fog", "Monsoon"
         ]
+        self.city = city
         
     def get_current_weather(self):
         """Get simulated current weather."""
-        return TrafficDataGenerator().generate_weather()
+        return TrafficDataGenerator(city=self.city).generate_weather()
     
     def get_forecast(self, hours=24):
         """Get weather forecast."""
         forecast = []
-        base = TrafficDataGenerator().generate_weather()
+        base = TrafficDataGenerator(city=self.city).generate_weather()
         
         for i in range(hours):
             # Weather changes slowly
@@ -409,14 +565,27 @@ class WeatherSimulator:
         return forecast
 
 
-# Singleton instance
+# Singleton instance with default city
 _data_generator = None
+_default_city = "New York"
 
-def get_data_generator():
-    """Get singleton data generator instance."""
-    global _data_generator
+def get_data_generator(city=None):
+    """Get singleton data generator instance for a specific city."""
+    global _data_generator, _default_city
+    
+    # If a different city is requested, create a new instance
+    if city and city != _default_city:
+        return TrafficDataGenerator(city=city)
+    
     if _data_generator is None:
-        _data_generator = TrafficDataGenerator()
+        _data_generator = TrafficDataGenerator(city=_default_city)
+    return _data_generator
+
+def set_default_city(city):
+    """Set the default city for the data generator."""
+    global _data_generator, _default_city
+    _default_city = city
+    _data_generator = TrafficDataGenerator(city=city)
     return _data_generator
 
 

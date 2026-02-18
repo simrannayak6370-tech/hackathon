@@ -11,11 +11,49 @@ import os
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from data.data_generator import get_data_generator
+from data.data_generator import get_data_generator, TrafficDataGenerator
 from data.database import get_database
 from models.traffic_model import get_prediction_model
 
 traffic_bp = Blueprint('traffic', __name__)
+
+
+@traffic_bp.route('/cities', methods=['GET'])
+def get_cities():
+    """
+    Get list of available cities.
+    
+    Returns:
+        JSON response with list of cities and their coordinates
+    """
+    try:
+        cities = TrafficDataGenerator.get_available_cities()
+        
+        # Get city coordinates from config
+        from config import Config
+        config = Config()
+        city_data = []
+        for city in cities:
+            coords = config.CITY_COORDINATES.get(city, {})
+            city_data.append({
+                'name': city,
+                'lat': coords.get('lat'),
+                'lng': coords.get('lng'),
+                'zoom': coords.get('zoom')
+            })
+        
+        return jsonify({
+            'success': True,
+            'timestamp': datetime.now().isoformat(),
+            'data': city_data,
+            'count': len(city_data)
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
 
 @traffic_bp.route('/current', methods=['GET'])
@@ -23,11 +61,15 @@ def get_current_traffic():
     """
     Get current traffic conditions.
     
+    Query params:
+        city: City name (default: New York)
+        
     Returns:
         JSON response with current traffic data for all roads
     """
     try:
-        generator = get_data_generator()
+        city = request.args.get('city', 'New York')
+        generator = get_data_generator(city=city)
         traffic_data = generator.generate_current_traffic()
         
         # Store in database
@@ -37,7 +79,8 @@ def get_current_traffic():
         return jsonify({
             'success': True,
             'timestamp': datetime.now().isoformat(),
-            'city': 'New York',
+            'city': generator.get_city(),
+            'coordinates': generator.get_city_coordinates(),
             'data': traffic_data,
             'count': len(traffic_data)
         })
@@ -121,6 +164,10 @@ def get_traffic_history():
         # Get historical data from database
         db = get_database()
         history = db.get_traffic_history(road_id=road_id, hours=hours)
+        
+        # Serialize the data to handle MongoDB ObjectId
+        from data.database import serialize_doc
+        history = serialize_doc(history)
         
         # If no data in DB, generate synthetic history
         if not history:

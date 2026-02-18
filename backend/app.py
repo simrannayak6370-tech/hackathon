@@ -24,6 +24,7 @@ from config import Config
 from routes.traffic import traffic_bp
 from routes.route import route_bp
 from routes.weather import weather_bp
+from routes.events import events_bp
 
 
 def create_app(config_class=Config):
@@ -32,12 +33,13 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
     
     # Enable CORS for frontend communication
-    CORS(app, resources={r"/api/*": {"origins": "*"}})
+    CORS(app, resources={r"/api/*": {"origins": "http://localhost:3000"}})
     
     # Register blueprints
     app.register_blueprint(traffic_bp, url_prefix='/api/traffic')
     app.register_blueprint(route_bp, url_prefix='/api/route')
     app.register_blueprint(weather_bp, url_prefix='/api/weather')
+    app.register_blueprint(events_bp, url_prefix='/api/events')
     
     # Health check endpoint
     @app.route('/api/health')
@@ -69,9 +71,11 @@ def create_app(config_class=Config):
 if __name__ == '__main__':
     app = create_app()
     print("=" * 60)
-    print("🚀 UrbanFlow AI Traffic Prediction System")
+    print("UrbanFlow AI Traffic Prediction System")
     print("=" * 60)
     print("Server starting on http://localhost:5000")
     print("API Documentation: http://localhost:5000/")
     print("=" * 60)
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    # Run with debug=False to avoid the development server warning
+    # Set debug=True only when needed for development
+    app.run(debug=False, host='0.0.0.0', port=5000)
